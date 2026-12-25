@@ -1,0 +1,56 @@
+# Local Firebase configuration and deployment state
+/dist/firebase-config.js
+/.firebaserc
+/.firebase/
+/.openai/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+database-debug.log*
+*-debug.log*
+*.log
+
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+application_default_credentials.json
+credentials.json
+.secrets/
+secrets/
+.aws/
+.config/
+
+# Personal exports, databases, backups and screenshots
+/outputs/
+/exports/
+/backups/
+/screenshots/
+*.csv
+!/dist/przyklad-importu-treningow.csv
+!/dist/szablon-importu-treningow.csv
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.zip
+*.tar
+*.gz
+*.tgz
+
+# Dependencies, editor state and local agent state
+node_modules/
+coverage/
+.vscode/
+.idea/
+.codex/
+.agents/
+.DS_Store
+Thumbs.db

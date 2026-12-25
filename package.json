@@ -1,0 +1,18 @@
+{
+  "name": "hippo-lift",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mobilny dziennik treningów siłowych z opcjonalną synchronizacją Firebase.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "setup": "node scripts/setup-local.cjs",
+    "start": "node serve.cjs",
+    "test": "node tests/views.cjs && node tests/session-inputs.cjs && node tests/session-navigation.cjs && node tests/history-import.mjs && node tests/auth.cjs && node tests/public-repository.cjs",
+    "audit:public": "node scripts/check-public.cjs",
+    "audit:history": "node scripts/check-public.cjs --history",
+    "check": "npm run audit:public && npm test",
+    "catalog": "node build-exercise-catalog.cjs",
+    "hooks:install": "git config core.hooksPath .githooks"
+  }
+}
