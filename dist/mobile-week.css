@@ -1,0 +1,19 @@
+.mobile-weekday,.mobile-week-legend{display:none}
+@media(max-width:760px){
+body[data-view="home"] .week{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;overflow:visible;padding:0;margin:18px 0 0;scroll-snap-type:none}
+body[data-view="home"] .day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:94px;padding:12px 0 10px;border-radius:14px;position:relative;background:transparent;border:1px solid var(--line)}
+body[data-view="home"] .day>.mobile-weekday{display:block;font-size:11px;font-weight:500;color:var(--muted);line-height:1.3}
+body[data-view="home"] .day>span:not(.mobile-weekday),body[data-view="home"] .day>small{display:none}
+body[data-view="home"] .day>b{font-size:19px;font-weight:700;line-height:1.3;color:var(--ink)}
+body[data-view="home"] .day>i{width:5px;height:5px;flex-shrink:0;background:var(--purple);margin:0;border-radius:50%}
+body[data-view="home"] .day.selected{background:#eee7f6;border-color:#b59bd4;box-shadow:0 2px 8px #7961ad0a}
+body[data-view="home"] .day.selected>.mobile-weekday,body[data-view="home"] .day.selected>b{color:#705195}
+body[data-view="home"] .day.is-today:not(.selected)>b{color:var(--purple)}
+body[data-view="home"] .mobile-week-legend{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted);margin:12px 0 18px;padding-left:2px;line-height:1.5}
+.mobile-week-legend>span{width:5px;height:5px;background:var(--purple);border-radius:50%}
+body[data-view="home"] .day-summary{border-radius:14px;margin:0 0 26px;padding:18px}
+body[data-view="home"] .day-summary b{font-size:16px}body[data-view="home"] .day-summary p{font-size:13px;line-height:1.7;margin-top:8px}
+[data-theme="dark"] body[data-view="home"] .day.selected{background:#413052;border-color:#a185c3}
+[data-theme="dark"] body[data-view="home"] .day.selected>.mobile-weekday,[data-theme="dark"] body[data-view="home"] .day.selected>b{color:#e4cef9}
+}
+@media(max-width:350px){body[data-view="home"] .week{gap:4px}body[data-view="home"] .day{min-height:88px;border-radius:11px}body[data-view="home"] .day>.mobile-weekday{font-size:10px}body[data-view="home"] .day>b{font-size:17px}}

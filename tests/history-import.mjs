@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {parseHistoryCsv,buildImportedWorkouts,workoutFingerprint,importName,openHistoryImport} from '../dist/history-import.js';
+const example=fs.readFileSync('dist/przyklad-importu-treningow.csv','utf8');
+const rows=parseHistoryCsv(example);
+assert.equal(rows.length,3);assert.equal(rows[1].set.weight,22.5);assert.equal(rows[2].set.seconds,30);
+assert.equal(importName('  PRZYSIAD   ze sztangą! '),importName('Przysiad ze sztanga'));
+const exercises=[{id:'squat',name:'Przysiad ze sztangą'},{id:'hang',name:'Zwis na drążku'}];
+const mapping={[importName(exercises[0].name)]:'squat',[importName(exercises[1].name)]:'hang'};
+const workouts=buildImportedWorkouts(rows,mapping,exercises);
+assert.equal(workouts.length,1);assert.equal(workouts[0].exercises.length,2);assert.equal(workouts[0].exercises[0].sets.length,2);
+assert.equal(workoutFingerprint(workouts[0]),workoutFingerprint({...workouts[0],name:'Inna nazwa',exercises:[...workouts[0].exercises].reverse()}));
+assert.throws(()=>buildImportedWorkouts(rows,{},exercises),/Przypisz/);
+for(const [before,after] of [['2026-10-25','2026-02-30'],['2026-10-25','2099-01-01'],['22,5','-1'],['22,5','2001'],[';1;10;20;',';1;1,5;20;'],[';1;;;30',';1;5;;30']])assert.throws(()=>parseHistoryCsv(example.replace(before,after)));
+assert.throws(()=>parseHistoryCsv(example+example.split('\r\n')[1]+'\r\n'),/powtórzony/);
+assert.throws(()=>parseHistoryCsv(example.replace('Przysiad ze sztangą','"Niezamknięty')),/cudzysł/);
+assert.throws(()=>parseHistoryCsv(fs.readFileSync('dist/szablon-importu-treningow.csv','utf8')),/nagłówki/);
+const comma='Data,Trening,Ćwiczenie,Seria,Powtórzenia,Ciężar (kg),Czas (sek.)\n2026-10-25,"Trening, A","Ćwiczenie ""A""",1,8,"1,25",\n';
+assert.equal(parseHistoryCsv(comma)[0].set.weight,1.25);
+const aliases=[...rows,{...rows[0],name:'Przysiad alternatywna nazwa',line:8}];
+assert.throws(()=>buildImportedWorkouts(aliases,{...mapping,[importName(aliases.at(-1).name)]:'squat'},exercises),/dwie nazwy/);
+// Opening/cancelling the wizard must never write data or add exercises.
+const controls=new Map();const node=id=>{if(!controls.has(id))controls.set(id,{innerHTML:'',querySelectorAll:()=>[]});return controls.get(id)};
+globalThis.document={querySelector:node};let writes=0,renders=0;
+const data={exercises,history:[],plans:[{exercises:['squat']}]},snapshot=JSON.stringify(data);
+openHistoryImport({getData:()=>data,save:()=>writes++,render:()=>renders++,toast(){},esc:String,uid:()=>'',groups:['Inne']});
+assert.equal(writes,0);assert.equal(JSON.stringify(data),snapshot);node('#import-cancel').onclick();assert.equal(renders,1);assert.equal(writes,0);
+console.log('PASS: CSV dialects, decimals, dates, bounds, duplicate rows, alias collisions, fingerprints, cancel without writes');

@@ -1,0 +1,27 @@
+.session-exercise{scroll-margin-block:100px 110px}
+.session-exercise .exercise-top{gap:6px;align-items:flex-start;margin:0}
+.session-exercise .exercise-heading{flex:1;min-width:0;margin:0;font:inherit}
+.exercise-toggle{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0;background:transparent;color:var(--ink);text-align:left;border-radius:8px}
+.exercise-toggle .exercise-number{flex-shrink:0}
+.exercise-heading-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.exercise-name{display:block;font-family:Manrope,sans-serif;font-size:15px;font-weight:700;line-height:1.5}
+.exercise-meta{display:block;margin-top:3px;font-size:12px;font-weight:400;color:var(--muted);line-height:1.5}
+.exercise-chevron{display:block;flex-shrink:0;color:var(--purple);font-size:22px;transform:rotate(180deg)}
+.exercise-toggle[aria-expanded="false"] .exercise-chevron{transform:none}
+.current-exercise-label{display:none;margin-top:4px;color:var(--purple);font-size:12px;font-weight:600;line-height:1.5}
+.current-exercise .current-exercise-label{display:block}
+.exercise-body{padding-top:16px}
+.exercise-body[hidden]{display:none}
+.previous-workout-hint{margin:0 0 12px;font-size:12px;line-height:1.5;color:var(--muted)}
+.mixed-fields input::placeholder{color:var(--muted);opacity:.7;font-weight:400}
+.mixed-set{scroll-margin-block:100px 110px}
+@media(max-width:760px){
+  .session-exercise .exercise-top{gap:4px}
+  .session-exercise .exercise-number{width:28px;height:32px;font-size:12px}
+  .exercise-toggle{gap:8px}
+  .exercise-name{font-size:14px}
+  .exercise-meta{font-size:12px}
+  .session-exercise .exercise-tools{padding-top:4px}
+  .session-exercise .exercise-note-button{width:32px}
+  .session-exercise .exercise-tools .text-btn{min-width:28px}
+}
