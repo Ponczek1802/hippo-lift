@@ -45,7 +45,7 @@ $('#training-plan').value=data.plans[1].id;
 $('#start-plan-form').onsubmit({preventDefault(){}});
 assertResult.push(data.activeSession.sourcePlanId===data.plans[1].id);
 assertResult.push(JSON.parse(localStorage.getItem(key)).history.length===2);
-data.activeSession={id:'mixed-test',date:today(),name:'Mieszany trening',exercises:['row']};
+data.activeSession={id:'mixed-test',date:today(),name:'Mieszany trening',exercises:['row'],exerciseTraits:{row:{perSide:false,steps:false}}};
 draft(data.activeSession).row=[{type:'time',seconds:30,weight:'',reps:'',done:true},{type:'reps',loadMode:'assistance',weight:30,reps:6,done:true},{type:'reps',loadMode:'weight',weight:10,reps:5,done:true}];
 assertResult.push(draft(data.activeSession).row.every(validSet));finish(data.activeSession);
 const mixedSaved=data.history.at(-1);assertResult.push(mixedSaved.exercises[0].sets.length===3&&volume(mixedSaved)===50&&mixedSaved.exercises[0].sets[0].seconds===30);

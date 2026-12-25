@@ -1,0 +1,44 @@
+const assert=require('node:assert/strict');
+const {boot,tick,initial}=require('./persistence.cjs');
+async function main(){
+  const {starterExercises,reviewedPerSideExercises,applyReviewedExerciseTraits,ensureStarterExercises}=await import('../dist/exercise-catalog.js');
+  const selected=starterExercises.filter(ex=>ex.traits?.perSide);
+  assert.equal(starterExercises.length,67);assert.equal(selected.length,6);
+  assert.equal(reviewedPerSideExercises.length,10);
+  const positives=reviewedPerSideExercises.map((item,index)=>({id:'side-'+index,name:item.names[0],traits:{steps:index===9,other:'kept'}}));
+  const negativeNames=['Odwodzenie nóg na maszynie','Przywodzenie nóg na maszynie','Unoszenie hantli bokiem','Unoszenie hantli przodem','Uginanie ramion z hantlami','Wiosłowanie z podparciem klatki','Y-raise','Farmer carry','Przysiad bułgarski (prawa noga)','Przysiad bułgarski (lewa noga)'];
+  const negatives=negativeNames.map((name,index)=>({id:'other-'+index,name,traits:{perSide:false,steps:name==='Farmer carry'}}));
+  const state={exerciseCatalogVersion:1,exercises:[...positives,...negatives],plans:[{id:'p',exercises:['side-0']}],history:[{exercises:[{id:'side-0',sets:[{weight:8,reps:8}]}]}],drafts:{session:{'side-0':[{weight:8,reps:8}]}},activeSession:{id:'session',exercises:['side-0','side-1'],exerciseTraits:{'side-1':{perSide:false,steps:true}}}};
+  const before=JSON.stringify({plans:state.plans,history:state.history,drafts:state.drafts}),otherBefore=JSON.stringify(negatives);
+  assert.equal(ensureStarterExercises(state),true,'Existing seeded libraries also receive the reviewed defaults');
+  assert.equal(positives.filter(ex=>ex.traits.perSide).length,10);
+  assert(positives.every(ex=>ex.traits.other==='kept'));assert.equal(positives[9].traits.steps,true);
+  assert.equal(JSON.stringify(negatives),otherBefore,'Bilateral, ambiguous and separately logged sides must stay unchanged');
+  assert.equal(JSON.stringify({plans:state.plans,history:state.history,drafts:state.drafts}),before);
+  assert.deepEqual(state.activeSession.exerciseTraits['side-0'],{perSide:false,steps:false},'Freeze the previous meaning of legacy active sessions');
+  assert.deepEqual(state.activeSession.exerciseTraits['side-1'],{perSide:false,steps:true},'Keep existing session snapshots exactly');
+  positives[0].traits.perSide=false;
+  assert.equal(applyReviewedExerciseTraits(state),false);assert.equal(positives[0].traits.perSide,false,'A later manual opt-out must survive subsequent visits');
+  const fresh={exercises:[{id:'row',name:'Wiosłowanie hantlem'}],plans:[],history:[],drafts:{}};
+  assert.equal(ensureStarterExercises(fresh),true);assert.equal(fresh.exercises.length,67);assert.equal(fresh.exercises[0].traits.perSide,true);
+  assert.equal(ensureStarterExercises(fresh),false);
+  const bridge=fresh.exercises.find(ex=>ex.sourceId==='Single_Leg_Glute_Bridge');bridge.traits.perSide=false;
+  assert.equal(starterExercises.find(ex=>ex.sourceId==='Single_Leg_Glute_Bridge').traits.perSide,true,'Defaults cannot share mutable trait objects with user libraries');
+  // A read-only local catalog upgrade must not turn a clean stale cache into a pending edit before fetching the account.
+  const stale=initial();delete stale.exerciseTraitDefaultsVersion;
+  stale.exercises.push({id:'row',name:'Wiosłowanie hantlem'});
+  stale._sync={pending:false,namespace:'sb-user-test-user',revision:'clean'};
+  const latest=structuredClone(stale);latest.plans[0].name='Latest server plan';
+  latest.activeSession={id:'kept',exercises:['row']};latest.drafts.kept={row:[{weight:10,reps:8}]};
+  const app=boot({cache:new Map([['sb-user-test-user',JSON.stringify(stale)]]),remote:latest,holdRead:true,holdWrites:true});
+  const loading=app.auth({uid:'test-user',email:'person@example.com'});await tick();
+  assert.equal(app.state()._sync.pending,false);assert.equal(app.state().exerciseTraitDefaultsVersion,undefined);
+  app.reads[0].resolve({exists:()=>true,data:()=>({data:latest}),metadata:{fromCache:false}});await loading;await tick();
+  assert.equal(app.state().plans[0].name,'Latest server plan');
+  assert.equal(app.state().exercises.find(ex=>ex.id==='row').traits.perSide,true);
+  assert.equal(app.state().activeSession.exerciseTraits.row.perSide,false);
+  assert.equal(app.state().drafts.kept.row[0].reps,8);assert.equal(app.state()._sync.pending,true);
+  assert.equal(app.writes[0].payload.data.plans[0].name,'Latest server plan');
+  console.log('PASS: reviewed defaults, 10 unilateral names, bilateral exclusions, one-time migration, preserved legacy workouts, manual choices and account restore');
+}
+main().catch(error=>{console.error(error);process.exitCode=1});

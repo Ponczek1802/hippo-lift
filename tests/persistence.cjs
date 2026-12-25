@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve()};
-const initial=()=>({exerciseCatalogVersion:1,exercises:[{id:'squat',name:'Przysiad',group:'Nogi'}],plans:[{id:'a',name:'Plan',exercises:['squat']}],history:[],drafts:{}});
+const initial=()=>({exerciseCatalogVersion:1,exerciseTraitDefaultsVersion:1,exercises:[{id:'squat',name:'Przysiad',group:'Nogi'}],plans:[{id:'a',name:'Plan',exercises:['squat']}],history:[],drafts:{}});
 const active=()=>{const state=initial();state.activeSession={id:'session-1',date:'2026-10-25',name:'Trening',exercises:['squat'],exerciseTraits:{squat:{perSide:false,steps:false}}};state.drafts['2026-10-25-session-1']={squat:[{weight:8,reps:8,done:true}]};return state};
 const finished=()=>{const state=initial();state.history=[{id:'session-1',sessionId:'session-1',date:'2026-10-25',name:'Trening',exercises:[{id:'squat',name:'Przysiad',sets:[{weight:8,reps:8,done:true}]}]}];return state};
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject}}

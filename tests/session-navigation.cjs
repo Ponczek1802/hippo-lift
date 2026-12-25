@@ -20,7 +20,7 @@ data.exerciseCatalogVersion=1;
 data.history=[
   {date:'2026-10-25',exercises:[{id:'squat',sets:[{weight:42.5,reps:8},{weight:45,reps:6},{type:'time',seconds:30}]}]},
   {date:'2026-10-01',exercises:[{id:'squat',sets:[{weight:10,reps:2}]}]},
-  {date:'2026-10-25',exercises:[{id:'row',sets:[{loadMode:'assistance',weight:0,reps:5}]}]}
+  {date:'2026-10-25',exercises:[{id:'row',sets:[{loadMode:'assistance',weight:0,reps:5,perSide:true}]}]}
 ];
 beginSession(data.plans[0]);
 `);

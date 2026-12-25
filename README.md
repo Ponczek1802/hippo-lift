@@ -56,6 +56,8 @@ Bibliotekę ćwiczeń można ponownie wygenerować poleceniem `npm run catalog`.
 
 Cechy ustawisz przy dodawaniu lub edycji ćwiczenia. „Powtórzenia na stronę” dodają dopisek „(strona)” do wyświetlanej nazwy. Wpisany ciężar i liczba powtórzeń dotyczą jednej strony; objętość i łączna liczba powtórzeń uwzględniają obie strony. Ciężar maksymalny pozostaje ciężarem jednej strony. „Kroki” zmieniają jednostkę pola i są prezentowane na osobnych wykresach, bez doliczania do objętości powtórzeń. Serie na czas pozostają bez zmian. Cechy zapamiętujemy przy rozpoczęciu treningu i z wynikiem, więc późniejsza edycja biblioteki nie przelicza historii. Starszy format CSV nie przenosi cech i jest importowany bez automatycznego mnożenia lub zmiany jednostki.
 
+Przejrzane domyślne cechy zapisano w `vendor/free-exercise-db/exercise-trait-defaults.json`; `npm run catalog` odtwarza je w katalogu. Jednorazowa migracja `exerciseTraitDefaultsVersion` oznacza wybrane ćwiczenia jednostronne także w istniejących bibliotekach, po przywróceniu konta z serwera. Korzysta z identyfikatorów źródłowych i dokładnych, znormalizowanych nazw. Nie oznacza automatycznie wariantów wpisanych osobno jako lewa lub prawa strona ani ćwiczeń o niejednoznacznych nazwach. Zachowuje inne cechy, zapisane wyniki i znaczenie aktywnego treningu, również starszego bez migawki cech. Późniejsze ręczne wyłączenie cechy pozostaje zachowane.
+
 ## Firebase i publikacja aplikacji
 
 Zobacz [FIREBASE.md](FIREBASE.md). Każda kopia projektu powinna używać własnego projektu Firebase.

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "perSide": [
+    {"sourceId": "One-Arm_Dumbbell_Row", "names": ["Wiosłowanie hantlem", "One-Arm Dumbbell Row"]},
+    {"sourceId": "Pallof_Press", "names": ["Pallof press"]},
+    {"sourceId": "Single_Leg_Glute_Bridge", "names": ["Most biodrowy na jednej nodze"]},
+    {"sourceId": "Hip_Extension_with_Bands", "names": ["Prostowanie biodra z gumą"]},
+    {"sourceId": "Dumbbell_Lunges", "names": ["Wykroki z hantlami"]},
+    {"sourceId": "Split_Squat_with_Dumbbells", "names": ["Przysiad wykroczny z hantlami"]},
+    {"names": ["Przysiad bułgarski", "Bulgarian split squat"]},
+    {"names": ["Side plank", "Deska boczna"]},
+    {"names": ["Dead Bug/Martwy robak", "Dead bug", "Martwy robak"]},
+    {"names": ["Plank shouders tap", "Plank shoulder tap", "Plank shoulder taps", "Shoulder taps", "Dotykanie barków w podporze"]}
+  ]
+}

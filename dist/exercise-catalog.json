@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "traitDefaultsVersion": 1,
   "source": "https://github.com/yuhonas/free-exercise-db",
   "license": "Unlicense",
   "sourceSha256": "5bb747e3fc658f095a60dcbf6d53c96627acdcc6ffb6fffde86f7e26995d40bf",
@@ -206,7 +207,11 @@
       "source": "free-exercise-db",
       "sourceId": "One-Arm_Dumbbell_Row",
       "license": "Unlicense",
-      "weight": 0
+      "weight": 0,
+      "traits": {
+        "perSide": true,
+        "steps": false
+      }
     },
     {
       "id": "free-db-Bent_Over_Barbell_Row",
@@ -518,7 +523,11 @@
       "source": "free-exercise-db",
       "sourceId": "Pallof_Press",
       "license": "Unlicense",
-      "weight": 0
+      "weight": 0,
+      "traits": {
+        "perSide": true,
+        "steps": false
+      }
     },
     {
       "id": "free-db-Barbell_Hip_Thrust",
@@ -556,7 +565,11 @@
       "source": "free-exercise-db",
       "sourceId": "Single_Leg_Glute_Bridge",
       "license": "Unlicense",
-      "weight": 0
+      "weight": 0,
+      "traits": {
+        "perSide": true,
+        "steps": false
+      }
     },
     {
       "id": "free-db-Thigh_Abductor",
@@ -580,7 +593,11 @@
       "source": "free-exercise-db",
       "sourceId": "Hip_Extension_with_Bands",
       "license": "Unlicense",
-      "weight": 0
+      "weight": 0,
+      "traits": {
+        "perSide": true,
+        "steps": false
+      }
     },
     {
       "id": "free-db-Butt_Lift_Bridge",
@@ -724,7 +741,11 @@
       "source": "free-exercise-db",
       "sourceId": "Dumbbell_Lunges",
       "license": "Unlicense",
-      "weight": 0
+      "weight": 0,
+      "traits": {
+        "perSide": true,
+        "steps": false
+      }
     },
     {
       "id": "free-db-Split_Squat_with_Dumbbells",
@@ -736,7 +757,11 @@
       "source": "free-exercise-db",
       "sourceId": "Split_Squat_with_Dumbbells",
       "license": "Unlicense",
-      "weight": 0
+      "weight": 0,
+      "traits": {
+        "perSide": true,
+        "steps": false
+      }
     },
     {
       "id": "free-db-Thigh_Adductor",

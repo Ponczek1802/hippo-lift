@@ -202,7 +202,11 @@ export const starterExercises = [
     "source": "free-exercise-db",
     "sourceId": "One-Arm_Dumbbell_Row",
     "license": "Unlicense",
-    "weight": 0
+    "weight": 0,
+    "traits": {
+      "perSide": true,
+      "steps": false
+    }
   },
   {
     "id": "free-db-Bent_Over_Barbell_Row",
@@ -514,7 +518,11 @@ export const starterExercises = [
     "source": "free-exercise-db",
     "sourceId": "Pallof_Press",
     "license": "Unlicense",
-    "weight": 0
+    "weight": 0,
+    "traits": {
+      "perSide": true,
+      "steps": false
+    }
   },
   {
     "id": "free-db-Barbell_Hip_Thrust",
@@ -552,7 +560,11 @@ export const starterExercises = [
     "source": "free-exercise-db",
     "sourceId": "Single_Leg_Glute_Bridge",
     "license": "Unlicense",
-    "weight": 0
+    "weight": 0,
+    "traits": {
+      "perSide": true,
+      "steps": false
+    }
   },
   {
     "id": "free-db-Thigh_Abductor",
@@ -576,7 +588,11 @@ export const starterExercises = [
     "source": "free-exercise-db",
     "sourceId": "Hip_Extension_with_Bands",
     "license": "Unlicense",
-    "weight": 0
+    "weight": 0,
+    "traits": {
+      "perSide": true,
+      "steps": false
+    }
   },
   {
     "id": "free-db-Butt_Lift_Bridge",
@@ -720,7 +736,11 @@ export const starterExercises = [
     "source": "free-exercise-db",
     "sourceId": "Dumbbell_Lunges",
     "license": "Unlicense",
-    "weight": 0
+    "weight": 0,
+    "traits": {
+      "perSide": true,
+      "steps": false
+    }
   },
   {
     "id": "free-db-Split_Squat_with_Dumbbells",
@@ -732,7 +752,11 @@ export const starterExercises = [
     "source": "free-exercise-db",
     "sourceId": "Split_Squat_with_Dumbbells",
     "license": "Unlicense",
-    "weight": 0
+    "weight": 0,
+    "traits": {
+      "perSide": true,
+      "steps": false
+    }
   },
   {
     "id": "free-db-Thigh_Adductor",
@@ -807,14 +831,101 @@ export const starterExercises = [
     "weight": 0
   }
 ];
-const normalize=value=>String(value).toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l').trim();
+const normalize=value=>String(value).toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l').trim().replace(/\s+/g,' ');
+export const reviewedPerSideExercises = [
+  {
+    "sourceId": "One-Arm_Dumbbell_Row",
+    "names": [
+      "Wiosłowanie hantlem",
+      "One-Arm Dumbbell Row"
+    ]
+  },
+  {
+    "sourceId": "Pallof_Press",
+    "names": [
+      "Pallof press"
+    ]
+  },
+  {
+    "sourceId": "Single_Leg_Glute_Bridge",
+    "names": [
+      "Most biodrowy na jednej nodze"
+    ]
+  },
+  {
+    "sourceId": "Hip_Extension_with_Bands",
+    "names": [
+      "Prostowanie biodra z gumą"
+    ]
+  },
+  {
+    "sourceId": "Dumbbell_Lunges",
+    "names": [
+      "Wykroki z hantlami"
+    ]
+  },
+  {
+    "sourceId": "Split_Squat_with_Dumbbells",
+    "names": [
+      "Przysiad wykroczny z hantlami"
+    ]
+  },
+  {
+    "names": [
+      "Przysiad bułgarski",
+      "Bulgarian split squat"
+    ]
+  },
+  {
+    "names": [
+      "Side plank",
+      "Deska boczna"
+    ]
+  },
+  {
+    "names": [
+      "Dead Bug/Martwy robak",
+      "Dead bug",
+      "Martwy robak"
+    ]
+  },
+  {
+    "names": [
+      "Plank shouders tap",
+      "Plank shoulder tap",
+      "Plank shoulder taps",
+      "Shoulder taps",
+      "Dotykanie barków w podporze"
+    ]
+  }
+];
+const reviewedSourceIds=new Set(reviewedPerSideExercises.map(item=>item.sourceId).filter(Boolean));
+const reviewedNames=new Set(reviewedPerSideExercises.flatMap(item=>item.names).map(normalize));
+export function applyReviewedExerciseTraits(state){
+ if(state.exerciseTraitDefaultsVersion>=1)return false;
+ for(const ex of state.exercises){
+   const matches=ex.source==='free-exercise-db'&&reviewedSourceIds.has(ex.sourceId)||reviewedNames.has(normalize(ex.name));
+   if(!matches||ex.traits?.perSide===true)continue;
+   const session=state.activeSession;
+   if(session?.exercises?.includes(ex.id)){
+     // Freeze the previous interpretation before updating a legacy unfinished workout's library.
+     session.exerciseTraits??={};
+     session.exerciseTraits[ex.id]??={perSide:ex.traits?.perSide===true,steps:ex.traits?.steps===true};
+   }
+   ex.traits={...ex.traits,perSide:true};
+ }
+ state.exerciseTraitDefaultsVersion=1;return true;
+}
 export function ensureStarterExercises(state){
- if(state.exerciseCatalogVersion>=1)return false;
+ let changed=false;
+ if(!(state.exerciseCatalogVersion>=1)){
  const known=new Set(state.exercises.map(ex=>normalize(ex.name)));
  for(const entry of starterExercises){
    if(state.exercises.some(ex=>ex.id===entry.id||ex.sourceId===entry.sourceId&&ex.source==='free-exercise-db'))continue;
    if([entry.name,...entry.aliases].some(name=>known.has(normalize(name))))continue;
-   state.exercises.push({...entry,aliases:[...entry.aliases]});known.add(normalize(entry.name));
+   state.exercises.push({...entry,aliases:[...entry.aliases],...(entry.traits?{traits:{...entry.traits}}:{})});known.add(normalize(entry.name));
  }
- state.exerciseCatalogVersion=1;return true;
+ state.exerciseCatalogVersion=1;changed=true;
+ }
+ return applyReviewedExerciseTraits(state)||changed;
 }
