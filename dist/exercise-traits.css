@@ -1,0 +1,13 @@
+.exercise-traits-field{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;margin:0}
+.exercise-traits-field legend{font-size:14px;font-weight:600;color:var(--ink);padding:0 6px}
+form label.exercise-trait-option{display:flex;align-items:flex-start;gap:12px;min-height:48px;padding:10px 0;cursor:pointer}
+.exercise-trait-option+ .exercise-trait-option{border-top:1px solid var(--line)}
+form .exercise-trait-option input{width:22px;height:22px;min-height:22px;margin:2px 0 0;padding:0;flex-shrink:0;accent-color:var(--purple)}
+.exercise-trait-option span{min-width:0;line-height:1.55}
+.exercise-trait-option b{display:block;color:var(--ink);font-size:14px}
+.exercise-trait-option small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:3px}
+.exercise-traits-field>p,.series-traits-hint{font-size:12px;line-height:1.6;color:var(--muted);margin:8px 0 0}
+.exercise-trait-badge{display:inline-block;font-size:12px;color:var(--purple);background:var(--paper);border:1px solid var(--line);padding:3px 8px;border-radius:20px;margin-top:8px}
+.history-step-total{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 14px}
+.set-side-total{display:block;color:var(--muted);font-size:11px}
+@media(max-width:760px){.exercise-traits-field{padding:12px}.exercise-trait-option small{font-size:13px}.series-traits-hint{font-size:13px}.mixed-fields label{line-height:1.5}}

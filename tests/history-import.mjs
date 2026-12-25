@@ -10,6 +10,12 @@ const mapping={[importName(exercises[0].name)]:'squat',[importName(exercises[1].
 const workouts=buildImportedWorkouts(rows,mapping,exercises);
 assert.equal(workouts.length,1);assert.equal(workouts[0].exercises.length,2);assert.equal(workouts[0].exercises[0].sets.length,2);
 assert.equal(workoutFingerprint(workouts[0]),workoutFingerprint({...workouts[0],name:'Inna nazwa',exercises:[...workouts[0].exercises].reverse()}));
+const tagged=structuredClone(workouts[0]);tagged.exercises[0].sets[0].perSide=true;
+assert.notEqual(workoutFingerprint(workouts[0]),workoutFingerprint(tagged));
+tagged.exercises[0].sets[0].perSide=false;tagged.exercises[0].sets[0].repsUnit='steps';
+assert.notEqual(workoutFingerprint(workouts[0]),workoutFingerprint(tagged));
+tagged.exercises[0].sets[0].repsUnit='reps';
+assert.equal(workoutFingerprint(workouts[0]),workoutFingerprint(tagged));
 assert.throws(()=>buildImportedWorkouts(rows,{},exercises),/Przypisz/);
 for(const [before,after] of [['2026-10-25','2026-02-30'],['2026-10-25','2099-01-01'],['22,5','-1'],['22,5','2001'],[';1;10;20;',';1;1,5;20;'],[';1;;;30',';1;5;;30']])assert.throws(()=>parseHistoryCsv(example.replace(before,after)));
 assert.throws(()=>parseHistoryCsv(example+example.split('\r\n')[1]+'\r\n'),/powtórzony/);

@@ -1,0 +1,7 @@
+.local-badge.sync-warning{color:#946022}
+[data-theme="dark"] .local-badge.sync-warning{color:#ecc28e}
+.session-save-error:empty{display:none}
+.session-save-error,.session-row-error{padding:14px 16px;margin:12px 14px;border:1px solid #bf637d;border-radius:10px;background:var(--paper);color:#934158;font-size:14px;line-height:1.6}
+.session-row-error{margin:12px 0 0;padding:10px 12px}
+.mixed-set.invalid-set{border-color:#bf637d;box-shadow:0 0 0 1px #bf637d}
+[data-theme="dark"] .session-save-error,[data-theme="dark"] .session-row-error{color:#efafbf}

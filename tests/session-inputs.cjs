@@ -3,6 +3,8 @@ const nodes=new Map(),cache=new Map();
 function node(s){if(!nodes.has(s))nodes.set(s,{innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},addEventListener(){},scrollIntoView(){},showModal(){},close(){}});return nodes.get(s)}
 const context={document:{body:{dataset:{}},querySelector:node,querySelectorAll:()=>[]},localStorage:{getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)},window:{firebaseConfig:null,scrollTo(){}},crypto:require('node:crypto').webcrypto,console,Intl,Date,setTimeout:()=>0,clearTimeout(){}};
 vm.createContext(context);
+vm.runInContext(fs.readFileSync('dist/persistence.js','utf8').replaceAll('export ',''),context);
+vm.runInContext(fs.readFileSync('dist/exercise-traits.js','utf8').replaceAll('export ',''),context);
 vm.runInContext(fs.readFileSync('dist/exercise-catalog.js','utf8').replaceAll('export ',''),context);
 let source=fs.readFileSync('dist/app.js','utf8').replace(/^import .*;\r?\n/gm,'');
 vm.runInContext(source,context);

@@ -6,7 +6,9 @@ Polski dziennik treningów siłowych, zaprojektowany przede wszystkim do używan
 
 - Plany treningowe, kolejność i alternatywy ćwiczeń oraz trening spontaniczny.
 - Serie na powtórzenia i ciężar lub na czas, notatki oraz oceny.
+- Cechy ćwiczeń: powtórzenia na stronę (wynik jednej strony, statystyki ×2) oraz kroki liczone osobno od objętości powtórzeń.
 - Zachowanie rozpoczętego treningu po odświeżeniu i ponownym otwarciu aplikacji.
+- Trwały zapis oczekującej synchronizacji, ponawianie połączenia i ochrona zakończonych treningów przed przywróceniem starszej aktywnej kopii z chmury.
 - Powrót do ostatnio edytowanej serii i zwijanie poszczególnych ćwiczeń.
 - Wyniki poprzedniego treningu jako podpowiedzi w pustych polach.
 - Historia, porównania serii, wykresy postępów, import CSV i eksport JSON.
@@ -52,6 +54,8 @@ Testy używają danych przykładowych i nie łączą się z bazą użytkowników
 
 Bibliotekę ćwiczeń można ponownie wygenerować poleceniem `npm run catalog`.
 
+Cechy ustawisz przy dodawaniu lub edycji ćwiczenia. „Powtórzenia na stronę” dodają dopisek „(strona)” do wyświetlanej nazwy. Wpisany ciężar i liczba powtórzeń dotyczą jednej strony; objętość i łączna liczba powtórzeń uwzględniają obie strony. Ciężar maksymalny pozostaje ciężarem jednej strony. „Kroki” zmieniają jednostkę pola i są prezentowane na osobnych wykresach, bez doliczania do objętości powtórzeń. Serie na czas pozostają bez zmian. Cechy zapamiętujemy przy rozpoczęciu treningu i z wynikiem, więc późniejsza edycja biblioteki nie przelicza historii. Starszy format CSV nie przenosi cech i jest importowany bez automatycznego mnożenia lub zmiany jednostki.
+
 ## Firebase i publikacja aplikacji
 
 Zobacz [FIREBASE.md](FIREBASE.md). Każda kopia projektu powinna używać własnego projektu Firebase.
@@ -89,6 +93,8 @@ Kontrola wzorców pomaga wychwycić pomyłki, ale nie zastępuje przeglądu zmia
 Zobacz [SECURITY.md](SECURITY.md). W trybie lokalnym usunięcie danych przeglądarki usuwa zapisane treningi; korzystaj z eksportu JSON do własnych kopii zapasowych i przechowuj je poza repozytorium.
 
 Synchronizacja zapisuje stan konta w jednym dokumencie Firestore. Jednoczesna edycja na kilku urządzeniach może nadpisać zmiany. Projekt nie ma jeszcze automatycznego rozwiązywania konfliktów, resetowania hasła ani przywracania eksportu JSON.
+
+Każde uzupełnienie pola zapisuje wynik i znacznik oczekującej synchronizacji jednym lokalnym zapisem, przed opóźnionym wysłaniem do chmury. Zakończenie treningu zapisuje historię i zamyka jego identyfikator przed usunięciem aktywnej sesji z interfejsu. Błąd lokalnego zapisu pozostawia trening otwarty i nie pokazuje sukcesu. Status odróżnia kopię na urządzeniu od zapisu potwierdzonego przez Firebase; przywracanie konta uzgadnia lokalną historię z kopią serwera. Konto bez kopii lokalnej czeka na przywrócenie danych przed edycją. Testy synchronizacji używają kontrolowanych, opóźnianych i odrzucanych odpowiedzi Firebase, bez dostępu do danych produkcyjnych.
 
 ## Pochodzenie ćwiczeń i licencja
 

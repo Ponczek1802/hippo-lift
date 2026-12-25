@@ -1,3 +1,4 @@
+import { exerciseTraitsFields, readExerciseTraits } from './exercise-traits.js';
 // CSV parsing and validation are separate from the preview and final write.
 export const importName = value => String(value).toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l').replace(/[^a-z0-9]+/g,' ').trim();
 export const importHeaders = ['Data','Trening','Ćwiczenie','Seria','Powtórzenia','Ciężar (kg)','Czas (sek.)'];
@@ -57,7 +58,7 @@ export function buildImportedWorkouts(rows,mapping,exercises){
 }
 
 export function workoutFingerprint(workout){
-  return JSON.stringify([workout.date,workout.exercises.map(ex=>[ex.id,ex.sets.map(s=>s.type==='time'?['time',Number(s.seconds)]:[s.loadMode||'weight',Number(s.weight),Number(s.reps)])]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
+  return JSON.stringify([workout.date,workout.exercises.map(ex=>[ex.id,ex.sets.map(s=>s.type==='time'?['time',Number(s.seconds)]:[s.loadMode||'weight',Number(s.weight),Number(s.reps),s.repsUnit||'reps',s.perSide===true])]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
 }
 
 export function openHistoryImport({getData,save,render,toast,esc,uid,groups}){
@@ -71,7 +72,7 @@ export function openHistoryImport({getData,save,render,toast,esc,uid,groups}){
   };
   function shell(body){content.innerHTML=`<div class="section-title"><div><h2>Import historycznych treningów</h2><p>Plik → przypisanie ćwiczeń → podgląd → zatwierdzenie</p></div></div><section class="workout import-panel">${body}</section>`}
   function upload(){
-    shell(`<p>Jeden wiersz to jedna seria. Ten sam dzień i nazwa treningu tworzą jedną sesję. Import dodaje historię; nie zmienia Twoich planów.</p><p><a href="/szablon-importu-treningow.csv" download>Pobierz pusty szablon CSV</a> · <a href="/przyklad-importu-treningow.csv" download>Pobierz przykład</a></p><p>Data: RRRR-MM-DD. Wpisz powtórzenia i ciężar (również 0 kg) albo sam czas w sekundach. Liczby mogą mieć przecinek lub kropkę. Zapisz jako CSV UTF-8; separator: średnik lub przecinek.</p><label>Wybierz plik CSV<input type="file" id="history-csv" accept=".csv,text/csv"></label><p id="import-error" role="alert" class="import-error"></p><button class="secondary" id="import-cancel">Anuluj</button>`);
+    shell(`<p>Jeden wiersz to jedna seria. Ten sam dzień i nazwa treningu tworzą jedną sesję. Import dodaje historię; nie zmienia Twoich planów.</p><p>CSV nie zawiera cech ćwiczeń. Historyczne wartości pozostają zwykłymi powtórzeniami, bez automatycznego mnożenia ×2 i bez zamiany na kroki. Cechy ćwiczeń stosujemy w nowych treningach zapisywanych w aplikacji.</p><p><a href="/szablon-importu-treningow.csv" download>Pobierz pusty szablon CSV</a> · <a href="/przyklad-importu-treningow.csv" download>Pobierz przykład</a></p><p>Data: RRRR-MM-DD. Wpisz powtórzenia i ciężar (również 0 kg) albo sam czas w sekundach. Liczby mogą mieć przecinek lub kropkę. Zapisz jako CSV UTF-8; separator: średnik lub przecinek.</p><label>Wybierz plik CSV<input type="file" id="history-csv" accept=".csv,text/csv"></label><p id="import-error" role="alert" class="import-error"></p><button class="secondary" id="import-cancel">Anuluj</button>`);
     document.querySelector('#import-cancel').onclick=render;
     document.querySelector('#history-csv').onchange=async event=>{
       const file=event.target.files[0];if(!file)return;
@@ -114,9 +115,9 @@ export function openHistoryImport({getData,save,render,toast,esc,uid,groups}){
     };
   }
   function newExercise([key,name]){
-    shell(`<h3>Nowe ćwiczenie do importu</h3><p>Najpierw sprawdź podobne ćwiczenia w podglądzie. Nowe ćwiczenie zostanie zapisane dopiero po zatwierdzeniu całego importu.</p><form id="import-new-form"><label>Nazwa<input name="name" required maxlength="150" value="${esc(name)}"></label><label>Grupa mięśniowa<select name="group">${groups.map(group=>`<option ${group==='Inne'?'selected':''}>${esc(group)}</option>`).join('')}</select></label><p id="import-new-error" class="import-error" role="alert"></p><label><input type="checkbox" required> Sprawdziłam/em bazę i potwierdzam, że to inne ćwiczenie.</label><button class="primary">Dodaj do podglądu importu</button><button class="secondary" type="button" id="import-back">Wróć do przypisania</button></form>`);
+    shell(`<h3>Nowe ćwiczenie do importu</h3><p>Najpierw sprawdź podobne ćwiczenia w podglądzie. Nowe ćwiczenie zostanie zapisane dopiero po zatwierdzeniu całego importu.</p><form id="import-new-form"><label>Nazwa<input name="name" required maxlength="150" value="${esc(name)}"></label><label>Grupa mięśniowa<select name="group">${groups.map(group=>`<option ${group==='Inne'?'selected':''}>${esc(group)}</option>`).join('')}</select></label>${exerciseTraitsFields()}<p id="import-new-error" class="import-error" role="alert"></p><label><input type="checkbox" required> Sprawdziłam/em bazę i potwierdzam, że to inne ćwiczenie.</label><button class="primary">Dodaj do podglądu importu</button><button class="secondary" type="button" id="import-back">Wróć do przypisania</button></form>`);
     document.querySelector('#import-back').onclick=preview;
-    document.querySelector('#import-new-form').onsubmit=event=>{event.preventDefault();const form=new FormData(event.target),newName=String(form.get('name')).trim();if(!newName)return;const existing=all().filter(ex=>importName(ex.name)===importName(newName));if(existing.length){document.querySelector('#import-new-error').textContent='Ćwiczenie o tej nazwie już istnieje. Wróć i wybierz je z bazy.';return}const ex={id:uid(),name:newName,group:form.get('group')||'Inne',weight:0};staged.push(ex);mapping[key]=ex.id;preview()};
+    document.querySelector('#import-new-form').onsubmit=event=>{event.preventDefault();const form=new FormData(event.target),newName=String(form.get('name')).trim();if(!newName)return;const existing=all().filter(ex=>importName(ex.name)===importName(newName));if(existing.length){document.querySelector('#import-new-error').textContent='Ćwiczenie o tej nazwie już istnieje. Wróć i wybierz je z bazy.';return}const ex={id:uid(),name:newName,group:form.get('group')||'Inne',weight:0,traits:readExerciseTraits(form)};staged.push(ex);mapping[key]=ex.id;preview()};
   }
   upload();
 }

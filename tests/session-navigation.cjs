@@ -1,6 +1,8 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),cache=new Map();
 const catalog=fs.readFileSync(path.join(root,'dist/exercise-catalog.js'),'utf8').replaceAll('export ','');
+const traits=fs.readFileSync(path.join(root,'dist/exercise-traits.js'),'utf8').replaceAll('export ','');
+const persistence=fs.readFileSync(path.join(root,'dist/persistence.js'),'utf8').replaceAll('export ','');
 const source=fs.readFileSync(path.join(root,'dist/app.js'),'utf8').replace(/^import .*;\r?\n/gm,'');
 function boot(){
   const nodes=new Map(),lists=new Map(),scrolls=[];
@@ -9,7 +11,7 @@ function boot(){
     return nodes.get(selector);
   }
   const context={document:{body:{dataset:{}},querySelector:node,querySelectorAll:selector=>lists.get(selector)||[]},localStorage:{getItem:key=>cache.get(key),setItem:(key,value)=>cache.set(key,value)},window:{firebaseConfig:null,scrollTo:options=>scrolls.push(options),requestAnimationFrame:callback=>callback()},crypto:require('node:crypto').webcrypto,console,Intl,Date,setTimeout:()=>0,clearTimeout(){}};
-  vm.createContext(context);vm.runInContext(catalog,context);vm.runInContext(source,context);
+  vm.createContext(context);vm.runInContext(persistence,context);vm.runInContext(traits,context);vm.runInContext(catalog,context);vm.runInContext(source,context);
   return {run:code=>vm.runInContext(code,context),node,lists,scrolls};
 }
 let app=boot();
@@ -24,6 +26,9 @@ beginSession(data.plans[0]);
 `);
 const state=()=>JSON.parse(app.run('JSON.stringify(data)'));
 let snapshot=state(),session=snapshot.activeSession,draftKey=session.date+'-'+session.id;
+assert(session.exercises.every(id=>session.ui.collapsedExercises[id]===true));
+assert.deepEqual(JSON.parse(cache.get('sb-local-v1')).activeSession.ui.collapsedExercises,session.ui.collapsedExercises);
+assert.equal((app.node('#exercise-list').innerHTML.match(/aria-expanded="false"/g)||[]).length,session.exercises.length);
 assert.equal(snapshot.drafts[draftKey].squat.length,3);
 assert.equal(snapshot.drafts[draftKey].row[0].loadMode,'assistance');
 assert(snapshot.drafts[draftKey].squat.every(row=>row.weight===''&&row.reps===''&&row.seconds===''&&!row.done));
@@ -42,6 +47,14 @@ const classes=new Set(),progress={textContent:''},body={hidden:false};let scroll
 const article={dataset:{workoutExercise:'squat'},classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)},querySelector:selector=>selector==='.exercise-body'?body:progress,querySelectorAll:()=>sets,scrollIntoView(){scrollTarget='exercise'},isConnected:true};
 const sets=[0,1,2].map(index=>({classList:{add(){},remove(){}},querySelector:()=>inputs[index],scrollIntoView(){scrollTarget='set-'+index},isConnected:true}));
 const inputs=[0,1,2].map(index=>({dataset:{ex:'squat',row:String(index),field:'weight'},value:'',closest:selector=>selector==='.exercise'?article:sets[index],setCustomValidity(){},checkValidity:()=>true,setAttribute(){}}));
+// Open one of the initially collapsed exercises before editing it.
+body.hidden=true;
+const attrs={'aria-expanded':'false'},button={dataset:{toggleExercise:'squat'},closest:()=>article,getAttribute:key=>attrs[key],setAttribute:(key,value)=>attrs[key]=value};
+app.lists.set('[data-toggle-exercise]',[button]);app.run('renderSession()');
+const beforeOpen=app.run('JSON.stringify(data.drafts)');
+button.onclick();assert.equal(body.hidden,false);assert.equal(attrs['aria-expanded'],'true');
+assert.equal(JSON.parse(cache.get('sb-local-v1')).activeSession.ui.collapsedExercises.squat,false);
+assert.equal(app.run('JSON.stringify(data.drafts)'),beforeOpen);
 app.lists.set('[data-workout-exercise]',[article]);app.lists.set('[data-field]',[inputs[1]]);
 app.run('bindSessionFields()');inputs[1].value='47,5';inputs[1].oninput();
 let saved=JSON.parse(cache.get('sb-local-v1'));
@@ -52,7 +65,6 @@ app.run('restoreSessionPosition(true)');assert.equal(scrollTarget,'set-1');asser
 const beforeNavigate=app.scrolls.length;app.run("navigate('training')");assert.equal(app.scrolls.length,beforeNavigate);
 
 // Collapsing affects presentation only and survives a fresh application instance.
-const attrs={'aria-expanded':'true'},button={dataset:{toggleExercise:'squat'},closest:()=>article,getAttribute:key=>attrs[key],setAttribute:(key,value)=>attrs[key]=value};
 app.lists.set('[data-toggle-exercise]',[button]);app.run('renderSession()');
 const workoutBefore=app.run('JSON.stringify([data.drafts,data.history,data.plans])');
 button.onclick();assert(body.hidden);assert.equal(attrs['aria-expanded'],'false');
@@ -66,6 +78,7 @@ assert.equal(snapshot.drafts[draftKey].squat[1].weight,47.5);assert.equal(snapsh
 app.run(`data.activeSession.date='2026-10-20';data.activeSession.notes={squat:'Kontroluj tempo'};delete data.activeSession.ui;data.drafts['2026-10-20-'+data.activeSession.id]={squat:[{weight:20,reps:'',done:false}],bench:[],row:[]};save()`);
 const legacy=app.run('JSON.stringify(data.drafts)');app=boot();
 assert.equal(app.run('JSON.stringify(data.drafts)'),legacy);assert.equal(app.run('sessionPosition().currentExerciseId'),'squat');
+assert.equal(state().activeSession.ui,undefined);
 assert.equal(state().activeSession.date,'2026-10-20');assert.equal(state().activeSession.notes.squat,'Kontroluj tempo');
 assert.equal(app.run('draft(currentPlan()).squat.length'),1);assert.equal(app.run('draft(currentPlan()).bench.length'),0);
 assert.equal(app.run(`setEditor(draft(currentPlan()).squat[0],'squat',0,'Przysiad').includes('value="20"')`),true);
