@@ -1,4 +1,5 @@
-﻿Data;Trening;Ćwiczenie;Seria;Powtórzenia;Ciężar (kg);Czas (sek.)
-2026-10-25;Trening A;Przysiad ze sztangą;1;10;20;
-2026-10-25;Trening A;Przysiad ze sztangą;2;8;22,5;
-2026-10-25;Trening A;Zwis na drążku;1;;;30
+﻿Data;Trening;Ćwiczenie;Seria;Powtórzenia;Ciężar (kg);Czas (sek.);Tryb ciężaru;Jednostka;Na stronę;Notatka ćwiczenia
+2026-01-05;Trening przykładowy;Przysiad ze sztangą;1;10;20;;;;;
+2026-01-05;Trening przykładowy;Zwis na drążku;1;;;30;;;;
+2026-01-05;Trening przykładowy;Podciąganie na maszynie;1;8;15;;wspomaganie;;;
+2026-01-05;Trening przykładowy;Spacer farmera jednorącz;1;40;12,5;;;kroki;tak;Równe tempo
