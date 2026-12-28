@@ -83,11 +83,12 @@ async function verifyDevice(browser,base,[name,w,h,mobile],theme){
     const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('sb-local-v1')).history);
     assert.equal(await details.getAttribute('open'),null);
     const box=await summary.boundingBox();assert(box.height>=44,'Touch target must be at least 44 CSS px');
-    const references=article.locator('.series-previous');assert.equal(await references.count(),5);
+    assert.equal(await article.locator('.series-previous').count(),0);
+    assert.equal(await article.locator('[data-field="weight"]').first().getAttribute('placeholder'),'0');
+    assert.equal(await article.locator('[data-field="reps"]').first().getAttribute('placeholder'),'12');
     const expected=['0 kg × 12 powt.', '42,5 kg wspomagania × 8 powt. / stronę','86\u00a0400 sek.',n(0.00000000001)+' kg × '+n(1000)+' krok. / stronę',n(1999.9999)+' kg × '+n(1000)+' powt.'];
     // Compare using the platform's locale, preserving decimal precision and units.
     expected[2]=n(86400)+' sek.';
-    assert.deepEqual(await references.locator('b').allTextContents(),expected);
     await checkGeometry(page,article,name+' '+theme+' collapsed');
     if(mobile)await summary.tap();else{await summary.focus();await summary.press('Enter')}
     assert.equal(await details.getAttribute('open'),'');
@@ -105,7 +106,9 @@ async function verifyDevice(browser,base,[name,w,h,mobile],theme){
     assert.equal(await details.getAttribute('open'),null);
     await article.locator('[data-field="weight"]').first().fill('55,25');
     await article.locator('[data-field="reps"]').first().fill('6');
-    assert.equal(await references.first().locator('b').innerText(),expected[0]);
+    assert.equal(await article.locator('.series-previous').count(),0);
+    assert.equal(await article.locator('[data-field="weight"]').first().inputValue(),'55,25');
+    assert.equal(await article.locator('[data-field="reps"]').first().inputValue(),'6');
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('sb-local-v1')).history),before);
     // Expand the remaining exercises; one has one result but a whitespace-only note,
     // the other has no history. Neither should inherit the squat history.

@@ -10,7 +10,7 @@ Polski dziennik treningów siłowych, zaprojektowany przede wszystkim do używan
 - Zachowanie rozpoczętego treningu po odświeżeniu i ponownym otwarciu aplikacji.
 - Trwały zapis oczekującej synchronizacji, ponawianie połączenia i ochrona zakończonych treningów przed przywróceniem starszej aktywnej kopii z chmury.
 - Powrót do ostatnio edytowanej serii i zwijanie poszczególnych ćwiczeń.
-- Wyniki poprzedniego treningu jako podpowiedzi w pustych polach i stałe porównanie przy każdej serii. Rozwijana historia pokazuje do trzech ostatnich wykonań ćwiczenia wraz z notatkami.
+- Wyniki poprzedniego treningu jako podpowiedzi w pustych polach. Domyślnie zwinięta historia pokazuje po rozwinięciu do trzech ostatnich wykonań ćwiczenia wraz z notatkami.
 - Historia, porównania serii, wykresy postępów, import CSV i eksport JSON.
 - Motyw jasny i ciemny oraz instalacja PWA.
 - Opcjonalne konta Firebase Authentication i synchronizacja Firestore.
