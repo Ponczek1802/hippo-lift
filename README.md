@@ -10,7 +10,7 @@ Polski dziennik treningów siłowych, zaprojektowany przede wszystkim do używan
 - Zachowanie rozpoczętego treningu po odświeżeniu i ponownym otwarciu aplikacji.
 - Trwały zapis oczekującej synchronizacji, ponawianie połączenia i ochrona zakończonych treningów przed przywróceniem starszej aktywnej kopii z chmury.
 - Powrót do ostatnio edytowanej serii i zwijanie poszczególnych ćwiczeń.
-- Wyniki poprzedniego treningu jako podpowiedzi w pustych polach.
+- Wyniki poprzedniego treningu jako podpowiedzi w pustych polach. Domyślnie zwinięta historia pokazuje po rozwinięciu do trzech ostatnich wykonań ćwiczenia wraz z notatkami.
 - Historia, porównania serii, wykresy postępów, import CSV i eksport JSON.
 - Motyw jasny i ciemny oraz instalacja PWA.
 - Opcjonalne konta Firebase Authentication i synchronizacja Firestore.
@@ -38,6 +38,13 @@ npm run check
 
 Polecenie sprawdza pliki przeznaczone do publikacji i uruchamia testy zachowania treningu, serii, importu CSV, formularza konta oraz zabezpieczeń publikacji.
 Testy używają danych przykładowych i nie łączą się z bazą użytkowników.
+Opcjonalnie, w środowisku testowym z dostępnym modułem Playwright i Chromium, można sprawdzić historię także w prawdziwej przeglądarce:
+
+```sh
+node tests/session-history-browser.cjs
+```
+
+Test uruchamia własny lokalny serwer bez Firebase i używa wyłącznie fikcyjnych danych. Sprawdza siedem rozmiarów ekranu (320–1440 px), oba motywy, wartości graniczne, notatki, stan pusty i brak przewijania poziomego. Zmienna `BROWSER_EXECUTABLE` pozwala wskazać lokalną instalację Chrome/Chromium, a `PR_MEDIA_DIR` opcjonalnie zapisać obrazy demonstracyjne. Nie jest to zależność uruchomieniowa aplikacji ani obowiązkowa część `npm run check`.
 
 ## Struktura
 
