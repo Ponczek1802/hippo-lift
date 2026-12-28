@@ -89,3 +89,40 @@ assert.equal(app.run("previousExerciseResult('squat').sets[0].weight"),50);
 const history=app.run('JSON.stringify(data.history)');app.run("emptyExerciseSets('squat')[0].weight=999");
 assert.equal(app.run('JSON.stringify(data.history)'),history);
 console.log('PASS: per-series hints, zero/decimal/time/assistance, blank new sets, empty guard, immediate persistence, collapsed state, scroll restoration, reload and legacy workouts');
+
+
+// Session history is a read-only reference, independent of input placeholders.
+app.run(`
+data.history=[
+  {date:'2026-10-01',name:'Old workout',exercises:[{id:'squat',sets:[{weight:99,reps:9}],note:'Very old'}]},
+  {date:'2026-10-25',name:'Same date earlier',exercises:[{id:'squat',sets:[{weight:11,reps:2}],note:'<test> previous note'}]},
+  {date:'2026-10-27',name:'Other exercise',exercises:[{id:'row',sets:[{weight:200,reps:5}],note:'Other note'}]},
+  {date:'2026-10-25',name:'Same date latest',exercises:[{id:'squat',sets:[{weight:0,reps:12},{weight:42.5,reps:8,loadMode:'assistance',perSide:true},{type:'time',seconds:35},{weight:2.375,reps:24,repsUnit:'steps'}]}]},
+  {date:'2026-10-15',name:'Third workout',exercises:[{id:'squat',sets:[{weight:30,reps:7}]}]}
+];
+`);
+const historySnapshot=app.run('JSON.stringify(data.history)');
+const recap=app.run("exerciseHistoryPanel('squat')");
+assert.match(recap,/2026-10-25/);
+assert.match(recap,/0 kg × 12 powt\./);
+assert.match(recap,/42,5 kg wspomagania × 8 powt\. \/ stronę/);
+assert.match(recap,/35 sek\./);
+assert.match(recap,/2,375 kg × 24 krok\./);
+assert.match(recap,/&lt;test&gt; previous note/);
+assert(!recap.includes('<test>'));
+assert(!recap.includes('Other note'));
+assert(!recap.includes('Very old'));
+assert.match(app.run("exerciseHistoryPanel('bench')"),/Brak wcześniejszych wyników/);
+assert.equal(app.run('JSON.stringify(data.history)'),historySnapshot);
+app.run('renderSession()');
+assert(app.node('#exercise-list').innerHTML.includes(recap));
+assert.match(recap,/<details class="exercise-timeline">/);
+assert(recap.indexOf('Same date latest')<recap.indexOf('Same date earlier'));
+assert(recap.indexOf('Same date earlier')<recap.indexOf('Third workout'));
+assert.match(recap,/11 kg × 2 powt\./);
+assert.match(recap,/30 kg × 7 powt\./);
+const filled=app.run("setEditor({weight:55,reps:6},'squat',0,'Przysiad')");
+assert.match(filled,/value="55"/);
+assert.match(filled,/Poprzednio<\/span><b>0 kg × 12 powt\./);
+assert(!app.run("setEditor(emptySet(),'squat',5,'Przysiad')").includes('series-previous'));
+console.log('PASS: read-only session exercise history, chronological order, decimal / zero / mixed sets, escaped notes, empty state');
