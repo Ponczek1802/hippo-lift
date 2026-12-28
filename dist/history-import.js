@@ -1,7 +1,8 @@
-import { exerciseTraitsFields, readExerciseTraits } from './exercise-traits.js';
+import { applyExerciseTraits, exerciseDisplayName, exerciseTraitsFields, readExerciseTraits } from './exercise-traits.js';
 // CSV parsing and validation are separate from the preview and final write.
 export const importName = value => String(value).toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l').replace(/[^a-z0-9]+/g,' ').trim();
 export const importHeaders = ['Data','Trening','Ćwiczenie','Seria','Powtórzenia','Ciężar (kg)','Czas (sek.)'];
+export const extendedImportHeaders = [...importHeaders,'Tryb ciężaru','Jednostka','Na stronę','Notatka ćwiczenia'];
 
 export function parseHistoryCsv(text, now = new Date().toLocaleDateString('sv-SE')) {
   if(text.length>2_000_000)throw Error('Plik jest za duży. Maksymalny rozmiar to 2 MB.');
@@ -16,24 +17,38 @@ export function parseHistoryCsv(text, now = new Date().toLocaleDateString('sv-SE
     if(closed)throw Error(`Wiersz ${line}: tekst po zamknięciu cudzysłowu.`);cell+=c;
   }
   if(!records.length)throw Error('Plik jest pusty.');
-  if(records[0].cells.map(importName).join('|')!==importHeaders.map(importName).join('|'))throw Error('Nieprawidłowe nagłówki. Pobierz szablon CSV i zachowaj kolejność kolumn.');
+  const headers=records[0].cells.map(importName).join('|');
+  const extended=headers===extendedImportHeaders.map(importName).join('|');
+  if(!extended&&headers!==importHeaders.map(importName).join('|'))throw Error('Nieprawidłowe nagłówki. Pobierz szablon CSV i zachowaj kolejność kolumn.');
   if(records.length===1)throw Error('Plik zawiera tylko nagłówki. Dodaj swoje serie.');
   if(records.length>10001)throw Error('Maksymalnie 10 000 serii na import.');
   const errors=[],rows=[],seen=new Set();
-  const number=(value,min,max,integer=false)=>/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value)&&Number.isFinite(Number(value.replace(',','.')))&&Number(value.replace(',','.'))>=min&&Number(value.replace(',','.'))<=max&&(!integer||Number.isInteger(Number(value.replace(',','.'))));
+  const decimal=value=>Number(value.replace(',','.'));
+  const number=(value,min,max,integer=false)=>/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value)&&decimal(value)>=min&&decimal(value)<=max&&(!integer||Number.isInteger(decimal(value)));
   for(const record of records.slice(1)){
     const c=record.cells,fail=message=>errors.push(`Wiersz ${record.line}: ${message}`);
-    if(c.length!==7){fail('oczekiwano 7 kolumn.');continue}
-    const [date,training,name,series,reps,weight,seconds]=c;
+    const columnCount=extended?extendedImportHeaders.length:importHeaders.length;
+    if(c.length!==columnCount){fail(`oczekiwano ${columnCount} kolumn.`);continue}
+    const [date,training,name,series,reps,weight,seconds,mode='',unit='',side='',note='']=c;
     const parsed=new Date(date+'T12:00:00Z');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==date||date>now)fail('wpisz poprawną datę historyczną RRRR-MM-DD.');
     if(!training||training.length>150||!name||name.length>150)fail('wpisz nazwę treningu i ćwiczenia (do 150 znaków).');
     if(!number(series,1,1000,true))fail('numer serii musi być liczbą całkowitą 1–1000.');
     const timed=seconds!=='';
     if(timed?(!number(seconds,1,86400,true)||reps!==''||weight!==''):(!number(reps,1,1000,true)||!number(weight,0,2000)))fail('uzupełnij powtórzenia i ciężar (0–2000 kg) albo wyłącznie czas (1–86400 sekund).');
-    const key=JSON.stringify([date,importName(training),importName(name),Number(series)]);
+    const loadMode=importName(mode),repsUnit=importName(unit),perSide=importName(side);
+    if(mode&&!['ciezar','wspomaganie'].includes(loadMode))fail('tryb ciężaru to „ciężar” lub „wspomaganie”.');
+    if(unit&&!['powtorzenia','kroki'].includes(repsUnit))fail('jednostka to „powtórzenia” lub „kroki”.');
+    if(side&&!['tak','nie'].includes(perSide))fail('w kolumnie „Na stronę” wpisz „tak” lub „nie”.');
+    if(timed&&(mode||unit||side))fail('w serii na czas pozostaw tryb ciężaru, jednostkę i stronę puste.');
+    if(note.length>1000)fail('notatka ćwiczenia może mieć do 1000 znaków.');
+    const key=JSON.stringify([date,importName(training),importName(name),decimal(series)]);
     if(seen.has(key))fail('powtórzony numer serii tego ćwiczenia w tym treningu.');seen.add(key);
-    rows.push({date,training,name,series:Number(series),line:record.line,set:timed?{type:'time',seconds:Number(seconds),weight:'',reps:'',done:true}:{type:'reps',loadMode:'weight',seconds:'',weight:Number(weight.replace(',','.')),reps:Number(reps),done:true}});
+    const set=timed?{type:'time',seconds:decimal(seconds),weight:'',reps:'',done:true}:
+      {type:'reps',loadMode:loadMode==='wspomaganie'?'assistance':'weight',seconds:'',weight:decimal(weight),reps:decimal(reps),done:true};
+    rows.push({date,training,name,series:decimal(series),line:record.line,
+      set:extended?applyExerciseTraits(set,{perSide:perSide==='tak',steps:repsUnit==='kroki'}):set,
+      ...(note?{note}:{})});
   }
   if(errors.length)throw Error(errors.slice(0,30).join('\n')+(errors.length>30?`\n…oraz ${errors.length-30} kolejnych błędów.`:''));
   return rows;
@@ -51,9 +66,17 @@ export function buildImportedWorkouts(rows,mapping,exercises){
     seriesKeys.add(seriesKey);
     let target=workout.exercises.find(ex=>ex.id===id);
     if(!target){target={id,name:exercise.name,sets:[]};workout.exercises.push(target)}
+    if(row.note){
+      if(target.note&&target.note!==row.note)throw Error(`Wiersz ${row.line}: połącz notatki do tego ćwiczenia w jednej komórce.`);
+      target.note=row.note;
+    }
     target.sets.push({...row.set,importSeries:row.series});
   }
-  for(const workout of sessions.values())for(const exercise of workout.exercises)exercise.sets=exercise.sets.sort((a,b)=>a.importSeries-b.importSeries).map(({importSeries,...set})=>set);
+  for(const workout of sessions.values())for(const exercise of workout.exercises){
+    exercise.sets=exercise.sets.sort((a,b)=>a.importSeries-b.importSeries).map(({importSeries,...set})=>set);
+    const counted=exercise.sets.filter(set=>set.type!=='time');
+    if(counted.length&&counted.every(set=>set.perSide===true))exercise.name=exerciseDisplayName(exercise,{perSide:true});
+  }
   return [...sessions.values()];
 }
 
@@ -61,7 +84,7 @@ export function workoutFingerprint(workout){
   return JSON.stringify([workout.date,workout.exercises.map(ex=>[ex.id,ex.sets.map(s=>s.type==='time'?['time',Number(s.seconds)]:[s.loadMode||'weight',Number(s.weight),Number(s.reps),s.repsUnit||'reps',s.perSide===true])]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))]);
 }
 
-export function openHistoryImport({getData,save,render,toast,esc,uid,groups}){
+export function openHistoryImport({getData,save,render,toast,esc,uid,groups,formatSetResult}){
   const owner=getData(), staged=[],mapping=Object.create(null);let rows=null,committed=false,busy=false;
   const content=document.querySelector('#content');
   const all=()=>[...getData().exercises,...staged];
@@ -72,7 +95,7 @@ export function openHistoryImport({getData,save,render,toast,esc,uid,groups}){
   };
   function shell(body){content.innerHTML=`<div class="section-title"><div><h2>Import historycznych treningów</h2><p>Plik → przypisanie ćwiczeń → podgląd → zatwierdzenie</p></div></div><section class="workout import-panel">${body}</section>`}
   function upload(){
-    shell(`<p>Jeden wiersz to jedna seria. Ten sam dzień i nazwa treningu tworzą jedną sesję. Import dodaje historię; nie zmienia Twoich planów.</p><p>CSV nie zawiera cech ćwiczeń. Historyczne wartości pozostają zwykłymi powtórzeniami, bez automatycznego mnożenia ×2 i bez zamiany na kroki. Cechy ćwiczeń stosujemy w nowych treningach zapisywanych w aplikacji.</p><p><a href="/szablon-importu-treningow.csv" download>Pobierz pusty szablon CSV</a> · <a href="/przyklad-importu-treningow.csv" download>Pobierz przykład</a></p><p>Data: RRRR-MM-DD. Wpisz powtórzenia i ciężar (również 0 kg) albo sam czas w sekundach. Liczby mogą mieć przecinek lub kropkę. Zapisz jako CSV UTF-8; separator: średnik lub przecinek.</p><label>Wybierz plik CSV<input type="file" id="history-csv" accept=".csv,text/csv"></label><p id="import-error" role="alert" class="import-error"></p><button class="secondary" id="import-cancel">Anuluj</button>`);
+    shell(`<p>Jeden wiersz to jedna seria. Ten sam dzień i nazwa treningu tworzą jedną sesję.</p><p><a href="/szablon-importu-treningow.csv" download>Pobierz pusty szablon CSV</a> · <a href="/przyklad-importu-treningow.csv" download>Pobierz przykład</a></p><p>Podaj datę w formacie RRRR-MM-DD. Wpisz ciężar i powtórzenia lub kroki albo sam czas w sekundach. Użyj przecinka lub kropki dziesiętnej. Zapisz CSV w UTF-8 ze średnikiem lub przecinkiem jako separatorem.</p><p>Domyślnie serie liczą powtórzenia łącznie. W rozszerzonym szablonie możesz wpisać „wspomaganie”, „kroki” lub „tak” w kolumnie „Na stronę”. Dla serii na stronę podaj ciężar i wynik jednej strony. Notatkę do ćwiczenia wystarczy wpisać przy jednej serii.</p><label>Wybierz plik CSV<input type="file" id="history-csv" accept=".csv,text/csv"></label><p id="import-error" role="alert" class="import-error"></p><button class="secondary" id="import-cancel">Anuluj</button>`);
     document.querySelector('#import-cancel').onclick=render;
     document.querySelector('#history-csv').onchange=async event=>{
       const file=event.target.files[0];if(!file)return;
@@ -88,7 +111,7 @@ export function openHistoryImport({getData,save,render,toast,esc,uid,groups}){
     const existing=new Set(getData().history.map(workoutFingerprint)),seen=new Set();
     const duplicates=workouts.map(w=>{const fp=workoutFingerprint(w),duplicate=existing.has(fp)||seen.has(fp);seen.add(fp);return duplicate});
     const conflicts=workouts.map((w,i)=>!duplicates[i]&&getData().history.some(h=>h.date===w.date));
-    shell(`<h3>1. Przypisz nazwy do ćwiczeń</h3><p>Dokładne, jednoznaczne nazwy są przypisane automatycznie. Przy podobnych nazwach wybierz właściwe ćwiczenie. Sprawdź także sprzęt i wariant ruchu.</p><div class="import-mappings">${names().map(([key,name],i)=>`<article class="import-mapping ${mapping[key]?'':'import-unresolved'}"><label for="import-map-${i}"><b>${esc(name)}</b> ${mapping[key]?'':'— wymaga przypisania'}</label><select id="import-map-${i}" data-import-map="${i}"><option value="">Wybierz ćwiczenie z bazy…</option>${all().slice().sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(ex=>`<option value="${esc(ex.id)}" ${mapping[key]===ex.id?'selected':''}>${esc(ex.name)} (${esc(ex.group||'Inne')})</option>`).join('')}</select><div class="import-suggestions">${suggestions(name).map(ex=>`<button type="button" class="text-btn" data-import-suggest="${i}" data-exercise-id="${esc(ex.id)}">${esc(ex.name)}</button>`).join('')}</div><button class="text-btn" data-import-new="${i}">Nie ma go w bazie — dodaj nowe ćwiczenie</button></article>`).join('')}</div><h3>2. Sprawdź treningi</h3><p>${rows.length} serii · ${workouts.length} treningów do sprawdzenia · ${duplicates.filter(Boolean).length} identycznych treningów zostanie pominiętych.</p>${error?`<p class="import-error" role="alert">${esc(error)}</p>`:''}${workouts.map((w,i)=>`<article class="import-workout"><h4>${esc(w.date)} · ${esc(w.name)}</h4>${duplicates[i]?'<p>Identyczny trening już istnieje lub powtarza się w pliku — zostanie pominięty.</p>':`${conflicts[i]?`<label class="import-warning"><input type="checkbox" data-import-conflict="${i}"> Tego dnia jest już trening w historii. Potwierdzam, że to osobna sesja.</label>`:''}${w.exercises.map(ex=>`<p><b>${esc(ex.name)}</b>: ${ex.sets.map((s,n)=>`${n+1}. ${s.type==='time'?s.seconds+' sek.':s.weight.toLocaleString('pl-PL')+' kg × '+s.reps}`).join(' · ')}</p>`).join('')}`}</article>`).join('')}<label class="import-consent"><input type="checkbox" id="import-consent" ${missing.length||error?'disabled':''}> Sprawdziłam/em przypisania ćwiczeń i wyniki. Zatwierdzam dodanie tych treningów do historii.</label><p id="import-submit-error" class="import-error" role="alert"></p><div class="import-actions"><button class="secondary" id="import-cancel">Anuluj bez zapisu</button><button class="primary" id="import-confirm" disabled>Zatwierdź import (${duplicates.filter(d=>!d).length} treningów)</button></div>`);
+    shell(`<h3>1. Przypisz nazwy do ćwiczeń</h3><p>Dokładne, jednoznaczne nazwy są przypisane automatycznie. Przy podobnych nazwach wybierz właściwe ćwiczenie. Sprawdź także sprzęt i wariant ruchu.</p><div class="import-mappings">${names().map(([key,name],i)=>`<article class="import-mapping ${mapping[key]?'':'import-unresolved'}"><label for="import-map-${i}"><b>${esc(name)}</b> ${mapping[key]?'':'— wymaga przypisania'}</label><select id="import-map-${i}" data-import-map="${i}"><option value="">Wybierz ćwiczenie z bazy…</option>${all().slice().sort((a,b)=>a.name.localeCompare(b.name,'pl')).map(ex=>`<option value="${esc(ex.id)}" ${mapping[key]===ex.id?'selected':''}>${esc(ex.name)} (${esc(ex.group||'Inne')})</option>`).join('')}</select><div class="import-suggestions">${suggestions(name).map(ex=>`<button type="button" class="text-btn" data-import-suggest="${i}" data-exercise-id="${esc(ex.id)}">${esc(ex.name)}</button>`).join('')}</div><button class="text-btn" data-import-new="${i}">Nie ma go w bazie — dodaj nowe ćwiczenie</button></article>`).join('')}</div><h3>2. Sprawdź treningi</h3><p>${rows.length} serii · ${workouts.length} treningów do sprawdzenia · ${duplicates.filter(Boolean).length} identycznych treningów zostanie pominiętych.</p>${error?`<p class="import-error" role="alert">${esc(error)}</p>`:''}${workouts.map((w,i)=>`<article class="import-workout"><h4>${esc(w.date)} · ${esc(w.name)}</h4>${duplicates[i]?'<p>Identyczny trening już istnieje lub powtarza się w pliku — zostanie pominięty.</p>':`${conflicts[i]?`<label class="import-warning"><input type="checkbox" data-import-conflict="${i}"> Tego dnia jest już trening w historii. Potwierdzam, że to osobna sesja.</label>`:''}${w.exercises.map(ex=>`<p><b>${esc(ex.name)}</b>: ${ex.sets.map((s,n)=>`${n+1}. ${formatSetResult(s)}`).join(' · ')}${ex.note?`<br>${esc(ex.note)}`:''}</p>`).join('')}`}</article>`).join('')}<label class="import-consent"><input type="checkbox" id="import-consent" ${missing.length||error?'disabled':''}> Sprawdziłam/em przypisania ćwiczeń i wyniki. Zatwierdzam dodanie tych treningów do historii.</label><p id="import-submit-error" class="import-error" role="alert"></p><div class="import-actions"><button class="secondary" id="import-cancel">Anuluj bez zapisu</button><button class="primary" id="import-confirm" disabled>Zatwierdź import (${duplicates.filter(d=>!d).length} treningów)</button></div>`);
     document.querySelector('#import-cancel').onclick=render;
     content.querySelectorAll('[data-import-map]').forEach(select=>select.onchange=()=>{mapping[names()[Number(select.dataset.importMap)][0]]=select.value;preview()});
     content.querySelectorAll('[data-import-suggest]').forEach(button=>button.onclick=()=>{mapping[names()[Number(button.dataset.importSuggest)][0]]=button.dataset.exerciseId;preview()});
@@ -115,7 +138,12 @@ export function openHistoryImport({getData,save,render,toast,esc,uid,groups}){
     };
   }
   function newExercise([key,name]){
-    shell(`<h3>Nowe ćwiczenie do importu</h3><p>Najpierw sprawdź podobne ćwiczenia w podglądzie. Nowe ćwiczenie zostanie zapisane dopiero po zatwierdzeniu całego importu.</p><form id="import-new-form"><label>Nazwa<input name="name" required maxlength="150" value="${esc(name)}"></label><label>Grupa mięśniowa<select name="group">${groups.map(group=>`<option ${group==='Inne'?'selected':''}>${esc(group)}</option>`).join('')}</select></label>${exerciseTraitsFields()}<p id="import-new-error" class="import-error" role="alert"></p><label><input type="checkbox" required> Sprawdziłam/em bazę i potwierdzam, że to inne ćwiczenie.</label><button class="primary">Dodaj do podglądu importu</button><button class="secondary" type="button" id="import-back">Wróć do przypisania</button></form>`);
+    const sets=rows.filter(row=>importName(row.name)===key&&row.set.type!=='time').map(row=>row.set);
+    const traits={
+      perSide:sets.length>0&&sets.every(set=>set.perSide===true),
+      steps:sets.length>0&&sets.every(set=>set.repsUnit==='steps')
+    };
+    shell(`<h3>Nowe ćwiczenie do importu</h3><p>Najpierw sprawdź podobne ćwiczenia w podglądzie. Nowe ćwiczenie zostanie zapisane dopiero po zatwierdzeniu całego importu.</p><form id="import-new-form"><label>Nazwa<input name="name" required maxlength="150" value="${esc(name)}"></label><label>Grupa mięśniowa<select name="group">${groups.map(group=>`<option ${group==='Inne'?'selected':''}>${esc(group)}</option>`).join('')}</select></label>${exerciseTraitsFields(traits)}<p id="import-new-error" class="import-error" role="alert"></p><label><input type="checkbox" required> Sprawdziłam/em bazę i potwierdzam, że to inne ćwiczenie.</label><button class="primary">Dodaj do podglądu importu</button><button class="secondary" type="button" id="import-back">Wróć do przypisania</button></form>`);
     document.querySelector('#import-back').onclick=preview;
     document.querySelector('#import-new-form').onsubmit=event=>{event.preventDefault();const form=new FormData(event.target),newName=String(form.get('name')).trim();if(!newName)return;const existing=all().filter(ex=>importName(ex.name)===importName(newName));if(existing.length){document.querySelector('#import-new-error').textContent='Ćwiczenie o tej nazwie już istnieje. Wróć i wybierz je z bazy.';return}const ex={id:uid(),name:newName,group:form.get('group')||'Inne',weight:0,traits:readExerciseTraits(form)};staged.push(ex);mapping[key]=ex.id;preview()};
   }

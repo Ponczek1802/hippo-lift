@@ -1,7 +1,7 @@
 import { ensureStarterExercises } from './exercise-catalog.js?v=per-side-40';
 import { bindPlanReorder } from './plan-reorder-touch.js';
 import { showAuthForm } from './auth-ui.js';
-import { openHistoryImport } from './history-import.js?v=traits-38';
+import { openHistoryImport } from './history-import.js?v=csv-41';
 import { getExerciseTraits, readExerciseTraits, exerciseDisplayName, exerciseTraitsFields, applyExerciseTraits, isStepSet, sideMultiplier, totalSetCount, setVolume } from './exercise-traits.js';
 import { readSavedState, persistSavedState, acknowledgeSavedState, reconcileSavedStates, createSaveQueue } from './persistence.js';
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,7 +55,7 @@ function validSet(row){if(row.type==='time')return row.seconds!==''&&Number.isIn
 function exerciseHistory(id){
   return data.history.flatMap((workout,index)=>{
     const exercise=workout.exercises.find(ex=>ex.id===id&&ex.sets?.length);
-    return exercise?[{date:workout.date,name:workout.name,sets:exercise.sets,note:typeof exercise.note==='string'?exercise.note:'',index}]:[];
+    return exercise?[{date:workout.date,name:workout.name,sets:exercise.sets,note:typeof exercise.note==='string'?exercise.note.trim():'',index}]:[];
   }).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.index-a.index);
 }
 function previousExerciseResult(id){
@@ -67,7 +67,7 @@ function previousExerciseResult(id){
   return latest;
 }
 function sessionHistorySetResult(row){
-  const n=value=>Number(value).toLocaleString('pl-PL',{maximumFractionDigits:10});
+  const n=value=>value!==''&&value!=null&&Number.isFinite(Number(value))?Number(value).toLocaleString('pl-PL',{maximumFractionDigits:20}):'—';
   if(setKind(row)==='time')return `${n(row.seconds)} sek.`;
   return `${n(row.weight)} kg${setKind(row)==='assistance'?' wspomagania':''} × ${n(row.reps)} ${isStepSet(row)?'krok.':'powt.'}${sideMultiplier(row)===2?' / stronę':''}`;
 }
@@ -368,7 +368,7 @@ function renderHistory(){
   const number=value=>Number(value).toLocaleString('pl-PL');
   const dateLabel=value=>{const parsed=new Date(value+'T12:00:00');return Number.isNaN(parsed.getTime())?value:new Intl.DateTimeFormat('pl-PL',{day:'numeric',month:'long',year:'numeric'}).format(parsed)};
   $('#content').innerHTML=pageTitle('Historia treningów','Twoje wykonane treningi i zapisane serie.','<button class="text-btn" id="history-import">Importuj treningi ↑</button><button class="text-btn" id="export">Pobierz dane ↓</button>')+`<div class="workout-history-list">${data.history.length?filteredHistory(data.history).map(h=>`<article class="history workout-history"><div class="history-heading"><div><time datetime="${esc(h.date)}">${esc(dateLabel(h.date))}</time><h3>${esc(h.name)}</h3></div><span class="history-complete">Ukończony</span></div><dl class="history-metrics"><div><dt>Ćwiczenia</dt><dd>${h.exercises.length}</dd></div><div><dt>Serie</dt><dd>${h.exercises.reduce((s,e)=>s+e.sets.length,0)}</dd></div><div><dt>Objętość <span title="Suma ciężaru × powtórzenia, ×2 dla serii na stronę; bez kroków, czasu i wspomagania">(kg)</span></dt><dd>${number(volume(h))}</dd></div></dl>${workoutSteps(h)?`<p class="history-step-total">Kroki: <b>${number(workoutSteps(h))}</b> · osobno od objętości powtórzeń</p>`:''}<details class="history-details"><summary><span class="history-show-label">Pokaż szczegóły treningu</span><span class="history-hide-label">Zwiń szczegóły</span><span class="history-chevron" aria-hidden="true">⌄</span></summary><div class="history-exercises">${h.exercises.map((e,index)=>`<section class="history-exercise"><div class="history-exercise-heading"><span class="exercise-number">${String(index+1).padStart(2,'0')}</span><h4>${esc(e.name)}</h4></div><table class="history-sets"><caption class="visually-hidden">Serie: ${esc(e.name)}</caption><thead><tr><th scope="col">Seria</th><th scope="col">Rodzaj</th><th scope="col">Wynik</th></tr></thead><tbody>${e.sets.map((row,i)=>`<tr><th scope="row">${i+1}</th><td>${setKind(row)==='time'?'Czas':isStepSet(row)?'Kroki':setKind(row)==='assistance'?'Wspomaganie':'Powtórzenia'}</td><td>${setResult(row)}</td></tr>`).join('')}</tbody></table>${e.note||e.rating?`<div class="history-exercise-note">${ratingBadge(e.rating)}${e.note?`<b>Notatka</b><p>${esc(e.note)}</p>`:''}</div>`:''}<button type="button" class="text-btn history-progress-link" data-progress-exercise="${esc(historyExerciseKey(e))}">Zobacz postępy →</button></section>`).join('')}</div></details></article>`).join(''):'<div class="workout empty"><h3>Zapisz swój pierwszy trening</h3><p>Po zakończeniu treningu znajdziesz tutaj jego szczegóły.</p><button class="secondary" id="history-start">Przejdź do treningu →</button></div>'}</div>`;
-  $('#history-import').onclick=()=>openHistoryImport({getData:()=>data,save:next=>save(next),render,toast,esc,uid,groups:bodyGroups});
+  $('#history-import').onclick=()=>openHistoryImport({getData:()=>data,save:next=>save(next),render,toast,esc,uid,groups:bodyGroups,formatSetResult:setResult});
   if($('#history-start'))$('#history-start').onclick=()=>navigate('training');$('#export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='hippo-lift-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
   document.querySelectorAll('[data-progress-exercise]').forEach(button=>button.onclick=()=>{progressExerciseFilter=button.dataset.progressExercise;navigate('progress')});
 }

@@ -1,8 +1,8 @@
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..');
 const csvHashes=new Map([
-  ['dist/przyklad-importu-treningow.csv','fd4f3e183d1b5e19e74a7ab579d42d251ded6f729fa681b4bf9816720a7a15a1'],
-  ['dist/szablon-importu-treningow.csv','874a5b1b190790e9a10d494e4ee3ac85fbea4fa15351a535f6f3a1a81e65d220']
+  ['dist/przyklad-importu-treningow.csv','a9927de7c35bd5a61effa5eed774fbf086a66b2a59b0b455fdc468ba18431e52'],
+  ['dist/szablon-importu-treningow.csv','09ee2aed72118c68d3e1557ad1f11d2e50195429df25df870abe576400f26371']
 ]);
 const forbiddenPaths=[
   /(^|\/)(?:\.firebase|\.openai|\.aws|\.config|\.codex|\.agents|exports?|outputs?|backups?|screenshots?|secrets?|credentials?)(\/|$)/i,
